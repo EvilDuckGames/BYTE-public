@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>&lrm;</title>
+<link rel="icon" id="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #dbe4ff; font: 16px/1.5 system-ui, sans-serif; }
+  /* 1. Nothing but black until the first click or key press. */
+  #cover { position: fixed; inset: 0; z-index: 3; background: #000; border: 0; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default; outline: 0; }
+  /* 2. The launcher: the home page, from BYTE's server, in a frame. */
+  #home { z-index: 2; }
+  /* 3. The app, full window. */
+  iframe { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; border: 0; background: #03060e; }
+  #msg { position: fixed; inset: 0; z-index: 4; display: none; place-items: center; padding: 24px; text-align: center; background: #03060e; }
+  #msg a { color: #7db0ff; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<!-- BYTE launcher. Black until clicked, then a new about:blank tab with the home page; BYTE opens from there, in that same tab.
+     To point it at another BYTE address, change BYTE_SITE below and publish a new version. -->
+<button id="cover" type="button" aria-label="Open"></button>
+<div id="msg"><p>That did not load here.<br><a id="direct" rel="noopener">Open it directly</a></p></div>
+<script>
+  var BYTE_SITE = '';   // this copy is served by BYTE itself (made by scripts/build-launcher.js)
+  // IN: this page is the about:blank tab that the launcher opened for itself (see toBlank below). Its address
+  // reads about:blank, so the real one is handed over by the tab that made it.
+  var IN = window.__byteBlank === 'launcher' ? window.__byteFrom : null;
+  var SRC = document.currentScript ? document.currentScript.textContent : '';
+  var ORIGIN = BYTE_SITE || (IN ? IN.origin : location.origin);
+  var HOME = ORIGIN + '/__byte/home';
+  var ALLOW = 'fullscreen; autoplay; clipboard-read; clipboard-write; gamepad; encrypted-media; picture-in-picture';
+  var $ = function (id) { return document.getElementById(id); };
+  var home = null, frame = null, timer = 0, next = '';
+
+  function watch(f, url) {            // if nothing has arrived after a while (BYTE is down or blocked on this network), say so
+    var loaded = false;
+    f.addEventListener('load', function () { loaded = true; if (f.isConnected) { clearTimeout(timer); $('msg').style.display = 'none'; } });   // late is fine: take the message away
+    $('direct').href = url;
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (!loaded && f.isConnected) $('msg').style.display = 'grid'; }, 15000);
+  }
+  function showHome() {
+    if (home) return;
+    home = document.createElement('iframe');
+    home.id = 'home'; home.title = 'Home'; home.src = HOME;
+    document.body.appendChild(home);
+    watch(home, ORIGIN + '/');
+  }
+  function hideHome() { if (home) { home.remove(); home = null; } }
+  function closeApp() {
+    clearTimeout(timer);
+    if (frame) { frame.remove(); frame = null; }
+    $('msg').style.display = 'none';
+  }
+  function openApp(url) {
+    closeApp(); hideHome();
+    var f = frame = document.createElement('iframe');
+    f.allow = ALLOW; f.allowFullscreen = true; f.title = 'BYTE'; f.src = url;
+    document.body.appendChild(f);
+    watch(f, url);
+    try { history.pushState({ app: 1 }, ''); } catch (e) {}
+  }
+  // The home page asks this page to open BYTE (its "Open another application" button), so BYTE opens
+  // right here and the address bar does not change. Only BYTE's own /browse is accepted.
+  addEventListener('message', function (e) {
+    // BYTE was hidden or shown again with its own black screen (Alt+H): this tab's name and icon follow.
+    if (e.origin === ORIGIN && frame && e.source === frame.contentWindow && e.data && e.data.byteLauncher === 'blank') {
+      tab(!e.data.on); return;
+    }
+    if (e.origin !== ORIGIN || !home || e.source !== home.contentWindow || !e.data || e.data.byteLauncher !== 'open') return;
+    var u; try { u = new URL(String(e.data.url), ORIGIN); } catch (x) { return; }
+    if (u.origin === ORIGIN && u.pathname === '/browse') { next = u.href; cover(); }   // black once more; the next click opens BYTE
+  });
+  // The browser's Back button leaves the app; the page goes black again until the next click.
+  addEventListener('popstate', function () { if (frame) { closeApp(); cover(); } });
+
+  // While black, the tab has no name and no icon either.
+  var ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6cff'/%3E%3Ctext x='16' y='23' font-size='20' font-weight='700' text-anchor='middle' fill='%23fff' font-family='Georgia,serif'%3EB%3C/text%3E%3C/svg%3E", BLANK = $('icon') ? $('icon').href : '';
+  // An about:blank tab keeps the browser's own blank name and icon.
+  function tab(on) { if (IN) return; document.title = on ? 'BYTE' : '\u200e'; $('icon').href = on ? ICON : BLANK; }
+  function cover() { $('cover').hidden = false; hideHome(); tab(false); }
+  // The first click opens a new tab whose address reads about:blank and puts this same launcher in it, so the
+  // address bar never shows where BYTE lives. This tab stays black. Only the tab's address and name change:
+  // requests still go to BYTE's address as before. If the browser refuses the new tab, BYTE opens here instead.
+  var here = false;
+  function toBlank() {
+    var w = null;
+    try { w = window.open('about:blank', '_blank'); } catch (e) {}
+    if (!w) return false;
+    try {
+      var d = w.document;
+      w.__byteBlank = 'launcher';
+      w.__byteFrom = { origin: location.origin, path: location.pathname, want: next ? '' : want, next: next };
+      var st = d.createElement('style'); st.textContent = document.querySelector('style').textContent; d.head.appendChild(st);
+      d.body.appendChild(d.importNode($('cover'), true)); d.body.appendChild(d.importNode($('msg'), true));
+      var sc = d.createElement('script'); sc.textContent = SRC; d.body.appendChild(sc);
+      if (!w.__byteStarted) throw 0;
+    } catch (e) { try { w.close(); } catch (x) {} return false; }
+    next = '';
+    if (want) { want = ''; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    return true;
+  }
+  function uncover() {
+    if ($('cover').hidden) return;
+    if (!IN && !here) { if (SRC && toBlank()) return; here = true; }
+    $('cover').hidden = true;
+    tab(true);
+    // Came in on a link to one website (…?url=…): after the click, open BYTE straight on it.
+    if (next) { var n = next; next = ''; openApp(n); }
+    else if (want) { var u = want; want = ''; if (!IN) { try { history.replaceState(null, '', location.pathname); } catch (e) {} } openApp(ORIGIN + '/browse?url=' + encodeURIComponent(u)); }
+    else showHome();
+  }
+  var want = ''; try { want = new URLSearchParams(location.search).get('url') || ''; } catch (e) {}
+  $('cover').addEventListener('click', uncover);
+  addEventListener('keydown', uncover);
+  if (IN) { window.__byteStarted = true; want = IN.want || ''; next = IN.next || ''; uncover(); }   // the click already happened, in the tab that made this one
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-glass="on" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Status</title>
+<script src="/boot.js"></script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/__byte/pages.css">
+</head>
+<body>
+<div class="scroll"><div class="wrap">
+  <article class="doc glass">
+    <h1>BYTE status</h1>
+    <p class="lead" id="sum" role="status">Checking…</p>
+    <div class="row" style="margin:14px 0 6px"><button class="btn primary" id="refresh" type="button">Check again</button><span class="hint" id="when"></span></div>
+    <div id="rows"></div>
+    <p class="hint" style="margin-top:16px">Every line is checked for real when this page opens: from BYTE’s server, and from your browser to the server. The server repeats its own checks at most once a minute. A site that will not load while everything here is green is usually refusing proxy visitors, not a BYTE outage.</p>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" id="toReport" type="button">Report a bug</button><button class="btn ghost" id="toLog" type="button">What’s new</button></div>
+  </article>
+</div></div>
+<script src="/__byte/pages.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const LABEL = { ok: ['Operational', 'ok'], degraded: ['Degraded', 'warn'], down: ['Unavailable', 'bad'], unknown: ['Unknown', 'unknown'] };
+  const ORDER = [['app', 'BYTE'], ['full', 'Full engine'], ['basic', 'Basic engine (Server rewrite)'], ['games', 'Games'], ['reports', 'Bug reports']];
+  const lastOk = Page.store.get('byte:status:ok', {});
+  const ago = t => { if (!t) return 'not seen working from this browser yet'; const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 45 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); };
+  const timed = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+  // From this browser: can it open the Full engine's connection? (Opened, then closed straight away.)
+  const socketOpens = () => new Promise(ok => {
+    let done = false; const end = v => { if (!done) { done = true; ok(v); } };
+    try { const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/wisp/'); ws.onopen = () => { end(true); ws.close(); }; ws.onerror = () => end(false); ws.onclose = () => end(false); setTimeout(() => { end(false); try { ws.close(); } catch {} }, 6000); }
+    catch { end(false); }
+  });
+  const fileThere = async p => { try { const r = await timed(fetch(p, { method: 'HEAD', cache: 'no-store' }), 8000); return r.ok; } catch { return false; } };
+
+  async function check() {
+    const out = {};
+    let srv = null;
+    try { const r = await timed(fetch('/__byte/status', { cache: 'no-store' }), 12000); if (r.ok) srv = await r.json(); } catch {}
+    if (!srv || !Array.isArray(srv.checks) || !srv.checks.length) {
+      out.app = { state: 'down', detail: navigator.onLine === false ? 'Your device is offline.' : 'BYTE’s server did not answer.' };
+      for (const [id] of ORDER.slice(1)) out[id] = { state: 'unknown', detail: 'Cannot be checked while the server does not answer.' };
+      return { out, at: 0, extra: [] };
+    }
+    const by = Object.fromEntries(srv.checks.map(c => [c.id, c]));
+    for (const [id] of ORDER) out[id] = by[id] ? { state: by[id].state, detail: by[id].detail } : { state: 'unknown', detail: 'This server does not report it.' };
+    const jobs = [];
+    // Basic engine, end to end: one real page through the server, the way a tab loads it.
+    if (by.basic && by.basic.probe && out.basic.state !== 'down') jobs.push((async () => {
+      try { const r = await timed(fetch('/p/' + by.basic.probe, { cache: 'no-store' }), 12000); if (!r.ok) throw 0; }
+      catch { out.basic = { state: 'down', detail: 'The server reaches the web, but a test page did not come through to this browser.' }; }
+    })());
+    // Full engine: its files and its connection, from this browser.
+    if (out.full.state === 'ok') jobs.push((async () => {
+      const [a, b, ws] = await Promise.all([fileThere('/scram/scramjet.js'), fileThere('/sjc/controller.api.js'), socketOpens()]);
+      if (!a || !b) out.full = { state: 'down', detail: 'The engine files did not arrive in this browser.' };
+      else if (!ws) out.full = { state: 'down', detail: 'This browser could not open the engine’s connection to the server. A network filter may be blocking it.' };
+      else {
+        let ctx = {}; try { ctx = (parent !== window && parent.byteContext && parent.byteContext()) || {}; } catch {}
+        let failed = ''; try { failed = parent !== window && parent.byteEngineFailed ? parent.byteEngineFailed() : ''; } catch {}
+        if (failed) out.full = { state: 'degraded', detail: 'Working on the server, but it could not start in this browser, so BYTE is using the Basic engine here. Use Retry in the toolbar.' };
+        else if (ctx.engine === 'server') out.full.detail = 'Working. (You have Server rewrite selected in Settings, so it is not in use.)';
+      }
+    })());
+    // Games: the list, and the separate address game files come from.
+    if (out.games.state !== 'down') jobs.push((async () => {
+      try {
+        const r = await timed(fetch('/__byte/games', { cache: 'no-store' }), 10000); if (!r.ok) throw 0;
+        const j = await r.json();
+        const base = j.origin ? j.origin.replace('*', 'status') : j.port ? `${location.protocol}//${location.hostname}:${j.port}` : '';
+        if (base) { try { await timed(fetch(base + '/__byte/game-api.js', { mode: 'no-cors', cache: 'no-store' }), 8000); } catch { out.games = { state: 'degraded', detail: 'The games list loads, but the address game files come from did not answer this browser.' }; } }
+      } catch { out.games = { state: 'down', detail: 'The games list did not load.' }; }
+    })());
+    await Promise.all(jobs);
+    return { out, at: srv.at, extra: srv.checks.filter(c => !ORDER.some(o => o[0] === c.id) && c.name) };
+  }
+  function paint({ out, at, extra }) {
+    const rows = [...ORDER.map(([id, name]) => [id, name, out[id]]), ...extra.map(c => [c.id, c.name, { state: c.state, detail: c.detail }])];
+    const now = Date.now();
+    for (const [id, , r] of rows) if (r.state === 'ok') lastOk[id] = now;
+    Page.store.set('byte:status:ok', lastOk);
+    $('rows').replaceChildren(...rows.map(([id, name, r]) => {
+      const [label, cls] = LABEL[r.state] || LABEL.unknown;
+      const box = el('div', 'box stat'); box.dataset.id = id; box.dataset.state = r.state;
+      const text = el('div', 'text');
+      text.append(el('h3', '', name), el('p', '', r.detail || ''), el('p', 'hint', 'Last seen working: ' + ago(lastOk[id])));
+      box.append(text, el('span', 'state ' + cls, label));
+      return box;
+    }));
+    const bad = rows.filter(r => r[2].state === 'down'), meh = rows.filter(r => r[2].state === 'degraded' || r[2].state === 'unknown');
+    $('sum').textContent = bad.length ? `Not working right now: ${bad.map(r => r[1]).join(', ')}.` : meh.length ? `Mostly working. Needs a look: ${meh.map(r => r[1]).join(', ')}.` : 'Everything is working.';
+    $('when').textContent = 'Checked ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  }
+  let busy = false;
+  async function run() {
+    if (busy) return;
+    busy = true; $('refresh').disabled = true; $('refresh').textContent = 'Checking…';
+    try { paint(await check()); } finally { busy = false; $('refresh').disabled = false; $('refresh').textContent = 'Check again'; }
+  }
+  $('refresh').addEventListener('click', run);
+  $('toReport').addEventListener('click', () => Page.open('byte://report'));
+  $('toLog').addEventListener('click', () => Page.open('byte://changelog'));
+  setInterval(() => { if (!document.hidden) run(); }, 120000);
+  run();
+})();
+</script>
+</body>
+</html>

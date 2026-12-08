@@ -1,0 +1,22 @@
+# BYTE as a user service: starts at login (and at boot when lingering is on).
+#   install:  cp scripts/byte.service ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now byte
+#   status:   systemctl --user status byte        logs:  journalctl --user -u byte -e
+#   restart:  systemctl --user restart byte       off:   systemctl --user disable --now byte
+[Unit]
+Description=BYTE browser
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/lite-browser
+# Owner dashboard (8901) and game previews (8902) reachable from devices on the local network.
+# The site itself (8900) stays on this machine until it is deployed with a password.
+Environment=ADMIN_HOST=0.0.0.0 GAMES_HOST=0.0.0.0
+ExecStart=%h/lite-browser/scripts/start.sh
+Restart=on-failure
+RestartSec=5
+TasksMax=256
+MemoryMax=3G
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-glass="on" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050b18">
+<title>BYTE</title>
+<script src="/boot.js"></script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/ui.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body class="site">
+<div id="backdrop" aria-hidden="true"><div class="layer"></div></div>
+
+<header class="site-top glass">
+  <a class="brand" href="/"><span>BYTE</span></a>
+  <a class="btn ghost" href="/browse" title="Open BYTE">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>
+    <span>Open BYTE</span>
+  </a>
+</header>
+
+<main class="site-main">
+  <section class="hero">
+    <p class="eyebrow">BYTE · A browser in a web page</p>
+    <h1>Browse from this server.</h1>
+    <p class="lead">BYTE has tabs, an address bar, bookmarks and themes. Every page you open in it is loaded through this server.</p>
+    <div class="cta">
+      <a class="btn primary" href="/browse">Open BYTE</a>
+    </div>
+  </section>
+
+  <section class="cards">
+    <article class="card glass">
+      <div class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></div>
+      <h2>Security on this server</h2>
+      <ul>
+        <li>When this server can be reached from other computers, it asks for a password.</li>
+        <li>Pages you open in BYTE load through this server. It doesn't keep a record of them.</li>
+        <li>It won't open addresses on your local network.</li>
+        <li>Your bookmarks, theme and settings stay in your own browser.</li>
+      </ul>
+    </article>
+    <article class="card glass">
+      <div class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 3v5.2c0 4.3-2.9 7.6-7 8.8-4.1-1.2-7-4.5-7-8.8V6.5z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg></div>
+      <h2>What it does not hide</h2>
+      <p>Your network can still see that you are talking to this server, and whoever runs this server could see what passes through it. Calls and game streams go straight from your device to the service.</p>
+    </article>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <span>BYTE runs on this server.</span>
+  <a href="/apps">All applications</a>
+</footer>
+<script>
+// Shown inside the launcher (the black-until-clicked front page)? Then BYTE opens in the launcher, not in this frame.
+if (parent !== window) addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin === location.origin && u.pathname === '/browse') { e.preventDefault(); parent.postMessage({ byteLauncher: 'open', url: u.pathname + u.search }, '*'); }
+  else if (u.origin === location.origin && !a.target) a.target = '_top';
+});
+</script>
+</body>
+</html>

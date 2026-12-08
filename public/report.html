@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-glass="on" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Report a bug</title>
+<script src="/boot.js"></script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/__byte/pages.css">
+</head>
+<body>
+<div class="scroll"><div class="wrap">
+  <article class="doc glass">
+    <h1>Report a bug</h1>
+    <p class="lead">Something not working? Tell us and we will take a look. Reports are read by the people who run BYTE.</p>
+    <form class="form" id="form" novalidate>
+      <div class="field"><span id="kindLabel">What is the problem with?</span>
+        <nav class="chips" id="kinds" role="radiogroup" aria-labelledby="kindLabel"></nav></div>
+      <label class="field"><span>What happened?</span>
+        <textarea class="input" id="text" maxlength="2000" rows="4" placeholder="For example: the page stays white, or the game freezes on the loading screen." required></textarea></label>
+      <label class="field"><span>How can we make it happen again? <small>(optional)</small></span>
+        <textarea class="input" id="steps" maxlength="2000" rows="3" placeholder="1. Open … 2. Click … 3. …"></textarea></label>
+      <label class="field" id="urlField"><span id="urlLabel">Website address <small>(optional)</small></span>
+        <input class="input" id="url" type="text" maxlength="2000" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com/page">
+        <small>Only the site and page are sent. Anything after “?” or “#” is left out, because it can hold sign-in codes.</small></label>
+      <label class="trap" aria-hidden="true">Website <input id="website" type="text" tabindex="-1" autocomplete="off"></label>
+      <div class="box">
+        <h3>Sent with your report</h3>
+        <dl class="dns" id="diag"></dl>
+        <p class="hint">Never sent: passwords, cookies, sign-in codes, your history or what is on the pages you visit. Please do not type passwords or private details into the boxes above.</p>
+      </div>
+      <div class="row"><button class="btn primary" id="send" type="submit">Send report</button><p class="msg" id="msg" role="status"></p></div>
+    </form>
+    <div id="done" hidden>
+      <div class="box"><h3>Thank you. Your report was sent.</h3><p id="doneText"></p></div>
+      <div class="row" style="margin-top:14px"><button class="btn ghost" id="again" type="button">Send another</button><button class="btn ghost" id="toStatus" type="button">Check service status</button></div>
+    </div>
+  </article>
+</div></div>
+<script src="/__byte/pages.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let ctx = {}; try { ctx = (parent !== window && parent.byteContext && parent.byteContext(true)) || {}; } catch {}
+  const ua = navigator.userAgent;
+  const browser = (() => {
+    const m = /(Edg|OPR|Firefox|Chrome|CriOS|Version)\/(\d+)/.exec(ua) || [];
+    const name = { Edg: 'Edge', OPR: 'Opera', CriOS: 'Chrome', Version: /Safari/.test(ua) ? 'Safari' : 'Browser' }[m[1]] || m[1] || 'Browser';
+    const os = /CrOS/.test(ua) ? 'ChromeOS' : /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
+    return `${name}${m[2] ? ' ' + m[2] : ''} on ${os}`;
+  })();
+  const diag = { engine: ['full', 'server', 'basic'].includes(ctx.engine) ? ctx.engine : 'unknown', browser, screen: `${screen.width}x${screen.height}` };
+  const ENGINE = { full: 'Full', server: 'Server rewrite', basic: 'Basic', unknown: 'Unknown' };
+  let kind = ctx.kind || 'site', ticket = '', kinds = { site: 'A website', game: 'A game', ui: 'BYTE itself', other: 'Something else' };
+  const SHORT = { site: 'A website', game: 'A game', ui: 'BYTE itself', other: 'Something else' };
+  function paintDiag() {
+    const rows = [['BYTE version', ctx.version || '…'], ['Page engine', ENGINE[diag.engine]], ['Browser', diag.browser], ['Screen', diag.screen], ['Problem type', SHORT[kind]]];
+    $('diag').replaceChildren(...rows.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
+  }
+  function paintKinds() {
+    $('kinds').replaceChildren(...Object.keys(SHORT).map(k => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chipb'; b.dataset.kind = k; b.textContent = SHORT[k];
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === kind); b.setAttribute('aria-pressed', k === kind);
+      b.addEventListener('click', () => { kind = k; paintKinds(); });
+      return b;
+    }));
+    $('urlLabel').firstChild.textContent = kind === 'game' ? 'Which game? ' : 'Website address ';
+    $('url').placeholder = kind === 'game' ? 'The game’s name' : 'example.com/page';
+    $('urlField').hidden = kind === 'ui';
+    paintDiag();
+  }
+  const say = (t, cls) => { $('msg').textContent = t; $('msg').className = 'msg' + (cls ? ' ' + cls : ''); };
+  async function getTicket() {
+    try { const r = await fetch('/__byte/report/ticket', { cache: 'no-store' }); const j = await r.json(); if (r.ok) ticket = j.ticket; else say(j.error || 'Reports cannot be sent right now.', 'bad'); }
+    catch { say('BYTE’s server cannot be reached right now. Check your connection.', 'bad'); }
+  }
+  if (ctx.url && kind !== 'game') $('url').value = ctx.url.replace(/[?#].*$/, '');
+  if (ctx.game && kind === 'game') $('url').value = ctx.game;
+  if (!ctx.version) fetch('/__byte/releases').then(r => r.json()).then(j => { ctx.version = (j.releases[0] || {}).version || ''; paintDiag(); }).catch(() => {});
+  paintKinds(); getTicket();
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const text = $('text').value.trim();
+    if (text.length < 10) { say('Please describe the problem in a sentence or two.', 'bad'); $('text').focus(); return; }
+    if (!ticket) await getTicket();
+    if (!ticket) return;
+    $('send').disabled = true; say('Sending…');
+    // For a game the box holds its name, which goes into the description; only web addresses go in "url".
+    const where = $('url').value.trim();
+    const body = { ticket, kind, text: kind === 'game' && where ? `Game: ${where}\n${text}` : text, steps: $('steps').value, url: kind === 'site' || kind === 'other' ? where : '', website: $('website').value, diag };
+    try {
+      const r = await fetch('/__byte/report', { method: 'POST', headers: { 'content-type': 'application/json', 'x-byte-report': '1' }, body: JSON.stringify(body), cache: 'no-store' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'The report could not be sent. Try again later.');
+      $('form').hidden = true; $('done').hidden = false;
+      $('doneText').textContent = j.id ? `Reference: ${j.id}. We read every report, but cannot reply to each one.` : 'We read every report, but cannot reply to each one.';
+    } catch (err) { say(err.message === 'Failed to fetch' ? 'BYTE’s server cannot be reached right now. Your text is still here; try again in a moment.' : err.message, 'bad'); ticket = ''; getTicket(); }
+    $('send').disabled = false;
+  });
+  $('again').addEventListener('click', () => { $('text').value = $('steps').value = ''; $('done').hidden = true; $('form').hidden = false; say(''); ticket = ''; getTicket(); });
+  $('toStatus').addEventListener('click', () => Page.open('byte://status'));
+})();
+</script>
+</body>
+</html>

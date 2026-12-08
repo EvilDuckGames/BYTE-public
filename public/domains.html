@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" data-glass="on" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Custom domains</title>
+<script src="/boot.js"></script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/__byte/pages.css">
+</head>
+<body>
+<div class="scroll"><div class="wrap">
+  <article class="doc glass">
+    <h1>Custom domains</h1>
+    <p class="lead">Own a domain name? Connect it, and BYTE opens at your address too. This is called BYOD: bring your own domain.</p>
+
+    <div class="box" id="off" hidden>
+      <h3>Not open yet</h3>
+      <p>Connecting your own domain is not switched on for this BYTE yet. Check back later.</p>
+    </div>
+    <p class="msg" id="loading" role="status">Loading…</p>
+
+    <div id="on" hidden>
+      <div id="mine"></div>
+
+      <form class="form" id="form" novalidate>
+        <h2 id="addTitle">Connect a domain</h2>
+        <label class="field"><span>Your domain or subdomain</span>
+          <input class="input" id="host" type="text" maxlength="253" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="byte.yourname.com" required>
+          <small>Only the name: no https://, no path. You must be able to change its DNS records. A subdomain (like byte.yourname.com) is the easiest.</small></label>
+        <label class="field" id="codeField" hidden><span>Invite code</span>
+          <input class="input" id="code" type="text" maxlength="100" autocomplete="off" spellcheck="false">
+          <small>Custom domains are invite-only right now. Ask the BYTE team for a code.</small></label>
+        <div class="box" id="discordBox">
+          <h3>Discord Announcement</h3>
+          <p>Once your BYOD domain is successfully activated, its link can be automatically shared in the BYTE Discord server.</p>
+          <label class="check" style="margin-top:10px"><input type="checkbox" id="announce" checked>
+            <span><b>Announce my BYOD link in the BYTE Discord server</b><br><span class="hint">When your domain is activated, the BYTE Discord bot will automatically share your BYOD link in the community's designated channel. Turn this off if you prefer not to announce it.</span></span></label>
+          <p class="hint" style="margin-top:8px">The post shows only your domain’s address. It does not show who you are.</p>
+        </div>
+        <div class="row"><button class="btn primary" id="add" type="submit">Continue</button><p class="msg" id="msg" role="status"></p></div>
+        <p class="hint" id="limit"></p>
+      </form>
+
+      <div class="box" style="margin-top:20px">
+        <h3>Good to know</h3>
+        <p>Your domain shows the same BYTE as the main address, served over HTTPS. BYTE checks from time to time that the domain is still yours and still points here; if not, it is paused until you fix it.</p>
+        <p>Your list of domains is kept in this browser. Remove a domain here before you clear this browser’s data, or you will not be able to manage it from another device.</p>
+        <p>Domains used for abuse are switched off.</p>
+      </div>
+    </div>
+  </article>
+</div></div>
+<script src="/__byte/pages.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const KEY = 'byte:byod';
+  // [{ id, host, key }]: the manage keys for the domains added in this browser.
+  const saved = () => { const v = Page.store.get(KEY, []); return Array.isArray(v) ? v.filter(x => x && /^[a-f0-9]{12}$/.test(x.id) && typeof x.key === 'string') : []; };
+  const keep = list => Page.store.set(KEY, list);
+  const views = new Map();                                 // id -> the server's latest view of it
+  const gone = new Set();                                  // ids BYTE said it does not have (any more)
+  let info = null;
+
+  async function api(method, path, body, key) {
+    const r = await fetch('/__byte/byod/' + path, { method, cache: 'no-store', headers: { 'content-type': 'application/json', 'x-byte-byod': '1', ...(key ? { 'x-byte-byod-key': key } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'That did not work. Try again in a moment.'), { status: r.status });
+    return j;
+  }
+  const STATE = { pending: ['Waiting for the TXT record', 'unknown'], verified: ['Ownership confirmed, not live yet', 'warn'], active: ['Active', 'ok'], suspended: ['Paused', 'bad'], disabled: ['Switched off', 'bad'] };
+
+  function copyRow(label, value) {
+    const dt = el('dt', '', label), dd = el('dd');
+    const code = el('code', '', value), b = el('button', 'btn ghost', 'Copy');
+    b.type = 'button'; b.style.cssText = 'height:26px;padding:0 9px;margin-left:8px;font-size:12px';
+    b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(value); b.textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected'; } setTimeout(() => { b.textContent = 'Copy'; }, 1600); });
+    dd.append(code, b);
+    return [dt, dd];
+  }
+  function card(item) {
+    const v = views.get(item.id);
+    const box = el('div', 'box'); box.dataset.id = item.id; box.dataset.state = v ? v.state : 'lost';
+    const head = el('div', 'stat'), text = el('div', 'text');
+    text.append(el('h3', '', item.host));
+    head.append(text);
+    box.append(head);
+    if (!v && !gone.has(item.id)) {
+      // BYTE could not be asked just now (offline, busy). The domain may be perfectly fine: never offer to forget it here.
+      head.append(el('span', 'state unknown', 'Not checked'));
+      text.append(el('p', '', 'BYTE could not look this domain up right now.'));
+      const b = el('button', 'btn ghost', 'Try again'); b.type = 'button'; b.addEventListener('click', () => { b.disabled = true; refresh(); });
+      const row = el('div', 'row'); row.append(b); box.append(row);
+      return box;
+    }
+    if (!v) {
+      head.append(el('span', 'state unknown', 'Not found'));
+      text.append(el('p', '', 'BYTE no longer has this domain (it was removed, or never confirmed and tidied away after a week).'));
+      const b = el('button', 'btn ghost', 'Remove from this list'); b.type = 'button'; b.addEventListener('click', () => { keep(saved().filter(x => x.id !== item.id)); paint(); });
+      const row = el('div', 'row'); row.append(b); box.append(row);
+      return box;
+    }
+    const [label, cls] = STATE[v.state] || ['Unknown', 'unknown'];
+    head.append(el('span', 'state ' + cls, label));
+    if (v.state === 'active') {
+      const p = el('p'); const a = el('a', '', 'https://' + v.host + '/'); a.href = 'https://' + v.host + '/'; a.target = '_blank'; a.rel = 'noopener';
+      p.append('BYTE is live at ', a, '.'); text.append(p);
+      const n = el('p', 'msg good', v.note); n.dataset.role = 'note'; box.append(n);
+    } else if (v.state === 'disabled') {
+      text.append(el('p', '', 'This domain was switched off by the BYTE team.'));
+    } else {
+      const steps = el('ol', 'steps'); steps.style.marginTop = '12px';
+      const s1 = el('li'), s2 = el('li'), s3 = el('li');
+      const done1 = v.state !== 'pending';
+      s1.append(el('b', '', done1 ? 'Ownership confirmed ✓' : 'Prove the domain is yours'));
+      if (!done1) {
+        s1.append(el('p', 'hint', 'At your DNS provider (where you bought or manage the domain), add this record:'));
+        const dl = el('dl', 'dns'); dl.append(el('dt', '', 'Type'), el('dd', '', 'TXT'), ...copyRow('Name', v.txtName), ...copyRow('Value', v.txtValue)); s1.append(dl);
+        s1.append(el('p', 'hint', 'Some providers add your domain to the name by themselves. If the record does not get found, try entering the name without your domain at the end (it starts with “_byte-verify”).'));
+      } else s1.append(el('p', 'hint', 'Keep the TXT record in place. BYTE looks for it again from time to time.'));
+      s2.append(el('b', '', 'Point the domain at BYTE'));
+      const dl2 = el('dl', 'dns'); dl2.append(el('dt', '', 'Type'), el('dd', '', 'CNAME'), ...copyRow('Name', v.host), ...copyRow('Target', v.target)); s2.append(dl2);
+      s2.append(el('p', 'hint', 'If your provider offers a “proxy” switch for the record (Cloudflare’s orange cloud), turn it off (“DNS only”).'));
+      s3.append(el('b', '', 'Press Check'), el('p', 'hint', 'BYTE looks up both records and then sets up HTTPS for your domain. New DNS records can take a few minutes to show, sometimes longer.'));
+      steps.append(s1, s2, s3); box.append(steps);
+    }
+    if (v.problem && v.state !== 'disabled') { const p = el('p', 'msg bad', v.problem); p.dataset.role = 'problem'; p.style.marginTop = '10px'; box.append(p); }
+    const row = el('div', 'row'); row.style.marginTop = '12px';
+    const note = el('p', 'msg'); note.setAttribute('role', 'status');
+    if (v.state !== 'disabled') {
+      const b = el('button', 'btn ' + (v.state === 'active' ? 'ghost' : 'primary'), v.state === 'active' ? 'Check again' : 'Check'); b.type = 'button'; b.dataset.role = 'check';
+      b.addEventListener('click', async () => {
+        b.disabled = true; b.textContent = 'Checking…'; note.className = 'msg'; note.textContent = 'This can take up to half a minute.';
+        try { views.set(item.id, (await api('POST', `domains/${item.id}/check`, null, item.key)).domain); paint(); }
+        catch (e) { b.disabled = false; b.textContent = 'Check'; note.className = 'msg bad'; note.textContent = e.message; }
+      });
+      row.append(b);
+    }
+    // The Discord choice can be changed until the domain goes live; after that it can only be turned off.
+    if (info.discord && (v.state !== 'active' || ['queued', 'waiting'].includes(v.discord)) && v.state !== 'disabled') {
+      const lab = el('label', 'check'), cb = el('input'); cb.type = 'checkbox'; cb.checked = v.announce; cb.dataset.role = 'announce';
+      lab.append(cb, el('span', 'hint', 'Announce my BYOD link in the BYTE Discord server'));
+      cb.addEventListener('change', async () => {
+        cb.disabled = true;
+        try { views.set(item.id, (await api('PATCH', `domains/${item.id}`, { announce: cb.checked }, item.key)).domain); paint(); }
+        catch (e) { cb.checked = !cb.checked; cb.disabled = false; note.className = 'msg bad'; note.textContent = e.message; }
+      });
+      row.append(lab);
+    }
+    const rm = el('button', 'btn ghost', 'Remove'); rm.type = 'button'; rm.dataset.role = 'remove';
+    rm.addEventListener('click', async () => {
+      if (rm.dataset.sure !== '1') { rm.dataset.sure = '1'; rm.textContent = v.state === 'active' ? 'Really remove? BYTE stops working at this address' : 'Really remove?'; setTimeout(() => { rm.dataset.sure = ''; rm.textContent = 'Remove'; }, 5000); return; }
+      rm.disabled = true;
+      try { await api('DELETE', `domains/${item.id}`, null, item.key); } catch (e) { if (e.status !== 404) { rm.disabled = false; note.className = 'msg bad'; note.textContent = e.message; return; } }
+      keep(saved().filter(x => x.id !== item.id)); views.delete(item.id); paint();
+    });
+    // A domain the BYTE team switched off cannot be removed (and so added again) by its owner.
+    row.append(el('span', 'grow'), ...(v.state === 'disabled' ? [] : [rm]));
+    box.append(row, note);
+    return box;
+  }
+  function paint() {
+    const list = saved();
+    $('mine').replaceChildren(...(list.length ? [el('h2', '', 'Your domains'), ...list.map(card)] : []));
+    $('addTitle').textContent = list.length ? 'Connect another domain' : 'Connect a domain';
+    const full = list.filter(x => !gone.has(x.id)).length >= info.limit;
+    $('add').disabled = full;
+    $('limit').textContent = full ? `You can connect up to ${info.limit} domains. Remove one to add another.` : `You can connect up to ${info.limit} domains.`;
+  }
+  async function refresh() {
+    await Promise.all(saved().map(async x => { try { views.set(x.id, (await api('GET', `domains/${x.id}`, null, x.key)).domain); gone.delete(x.id); } catch (e) { if (e.status === 404) { views.delete(x.id); gone.add(x.id); } } }));
+    paint();
+  }
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('msg'), host = $('host').value.trim();
+    if (!host) { msg.className = 'msg bad'; msg.textContent = 'Type your domain name first.'; $('host').focus(); return; }
+    $('add').disabled = true; msg.className = 'msg'; msg.textContent = 'Adding…';
+    try {
+      const j = await api('POST', 'domains', { host, announce: $('announce').checked, ...(info.needsCode ? { code: $('code').value.trim() } : {}) });
+      if (!keep([...saved(), { id: j.domain.id, host: j.domain.host, key: j.key }])) {
+        // This browser cannot remember the key (storage is off): without it the domain could never be managed.
+        try { await api('DELETE', `domains/${j.domain.id}`, null, j.key); } catch {}
+        throw new Error('This browser is not letting BYTE save anything (private window, or storage is blocked), so the domain could not be kept. Try in a normal window.');
+      }
+      views.set(j.domain.id, j.domain);
+      $('host').value = ''; msg.textContent = '';
+      paint();
+      const c = document.querySelector(`#mine .box[data-id="${j.domain.id}"]`); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    } catch (err) { msg.className = 'msg bad'; msg.textContent = err.message; }
+    finally { $('add').disabled = false; if (info) paint(); }
+  });
+  (async () => {
+    try { info = await api('GET', 'info'); } catch { $('loading').className = 'msg bad'; $('loading').textContent = 'This page could not be loaded. Check your connection and reload.'; return; }
+    $('loading').hidden = true;
+    if (!info || info.mode === 'off') { $('off').hidden = false; return; }
+    $('on').hidden = false;
+    $('codeField').hidden = !info.needsCode;
+    $('discordBox').hidden = !info.discord;
+    if (!info.discord) $('announce').checked = false;
+    await refresh();
+    // While a Discord post is on its way, look again now and then so "queued" turns into "posted" by itself.
+    setInterval(() => { if (!document.hidden && [...views.values()].some(v => v.state === 'active' && ['queued', 'waiting'].includes(v.discord))) refresh(); }, 20000);
+  })();
+})();
+</script>
+</body>
+</html>

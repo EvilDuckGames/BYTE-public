@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-glass="off" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b3a82' stroke='%23000' stroke-width='3'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-weight='700' font-size='38' text-anchor='middle' fill='%23fff' stroke='%23000' stroke-width='2.5' paint-order='stroke'%3EB%3C/text%3E%3C/svg%3E">
+<title>BYTE Games · Owner</title>
+<link rel="stylesheet" href="/admin/base.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main id="login" hidden>
+  <form id="loginForm" class="card" autocomplete="off">
+    <div class="mark">BYTE</div>
+    <h1>Games dashboard</h1>
+    <p id="loginHelp">Owner sign-in.</p>
+    <input class="input" id="pw" type="password" placeholder="Owner password" autocomplete="current-password" required>
+    <button class="btn primary" type="submit" id="loginBtn">Sign in</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header id="top">
+    <div class="brand"><span class="mark">BYTE</span><span>Games dashboard</span></div>
+    <a class="btn ghost" href="/admin/community">Bug reports &amp; domains</a>
+    <div id="storage" title="Space used by uploaded games"><div class="meter"><i id="meterFill"></i></div><span id="storageText"></span></div>
+    <button class="btn ghost" id="signOut" type="button">Sign out</button>
+  </header>
+  <div id="main">
+    <section id="drop" tabindex="0" role="button" aria-label="Upload games">
+      <div class="big">Drop games here to upload</div>
+      <div class="small">One <b>.html</b> file per game, or one <b>.zip</b> with the whole game. New games start as drafts. <span id="limitText"></span></div>
+      <div class="small">Many at once: one <b>.zip</b> with a folder per game. The folder name becomes the title; a picture in the folder becomes the thumbnail; a <b>source.txt</b> in the folder is kept as where the game came from.</div>
+      <button class="btn primary" type="button" id="pick">Choose files</button>
+      <input type="file" id="file" accept=".html,.htm,.zip" multiple hidden>
+    </section>
+    <div id="queue"></div>
+    <div class="listhead"><h2>Library</h2><span id="counts"></span><span class="grow"></span><input class="input" id="filter" type="search" placeholder="Filter" aria-label="Filter games"></div>
+    <div id="bulk" hidden><label class="check"><input type="checkbox" id="pickAll"> <span id="pickText">Select all</span></label><span class="grow"></span><button class="btn primary" type="button" id="bulkPub" disabled>Publish selected</button><button class="btn ghost" type="button" id="bulkUnpub" disabled>Unpublish selected</button></div>
+    <div id="list"></div>
+    <p class="empty" id="none" hidden>No games yet. Upload your first one above.</p>
+  </div>
+</div>
+
+<div id="shade" hidden></div>
+<aside id="editor" role="dialog" aria-modal="true" aria-labelledby="edTitle" hidden>
+  <header><h2 id="edTitle">Edit game</h2><button class="icon-btn" id="edClose" type="button" aria-label="Close">✕</button></header>
+  <div id="edBody">
+    <div class="thumbrow">
+      <div id="edThumb"></div>
+      <div class="col">
+        <button class="btn ghost" type="button" id="thumbPick">Upload thumbnail</button>
+        <button class="btn ghost danger" type="button" id="thumbDel">Remove</button>
+        <input type="file" id="thumbFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        <small>PNG, JPEG, WebP or GIF, up to 5 MB. 16:10 looks best.</small>
+      </div>
+    </div>
+    <label class="field">Title<input class="input" id="fTitle" maxlength="80"></label>
+    <label class="field">Description<textarea class="input" id="fDesc" rows="4" maxlength="2000"></textarea></label>
+    <div class="two">
+      <label class="field">Category<input class="input" id="fCat" maxlength="40" list="cats"><datalist id="cats"></datalist></label>
+      <label class="field">Tags (comma separated)<input class="input" id="fTags"></label>
+    </div>
+    <label class="field">Source (where you got the game; only you see this)<input class="input" id="fSource" maxlength="500" placeholder="e.g. https://example.com/game"></label>
+    <div class="two">
+      <label class="field">Game width (optional)<input class="input" id="fW" type="number" min="64" max="8192" placeholder="e.g. 1280"></label>
+      <label class="field">Game height (optional)<input class="input" id="fH" type="number" min="64" max="8192" placeholder="e.g. 720"></label>
+    </div>
+    <small class="hint">Set a size for games made for one resolution. The player then keeps that shape and offers a 1:1 view.</small>
+    <label class="check"><input type="checkbox" id="fFeat"> Featured (shown large at the top of the Games page)</label>
+    <label class="field" id="entryRow">Start page<select class="input" id="fEntry"></select></label>
+    <div class="btnrow"><button class="btn primary" type="button" id="save">Save changes</button><span id="saved" role="status"></span></div>
+
+    <h3>Files</h3>
+    <dl id="facts"></dl>
+    <div class="btnrow"><button class="btn ghost" type="button" id="replace">Replace game files</button><input type="file" id="replaceFile" accept=".html,.htm,.zip" hidden><span id="replaceState"></span></div>
+
+    <div id="dlBox">
+      <h3>Download button</h3>
+      <p id="dlState"></p>
+      <ul id="dlReasons"></ul>
+      <div class="btnrow" id="dlActions"><button class="btn ghost" type="button" id="offline">Run offline check</button><button class="btn ghost" type="button" id="allowDl">Allow download</button></div>
+    </div>
+
+    <h3>Problems seen <button class="link" type="button" id="clearErr">Clear</button></h3>
+    <ul id="errs"></ul>
+
+    <h3>Danger</h3>
+    <div class="btnrow"><button class="btn ghost danger" type="button" id="del">Delete this game</button></div>
+  </div>
+</aside>
+
+<section id="preview" role="dialog" aria-modal="true" aria-label="Preview" hidden>
+  <header><strong id="pvTitle"></strong><span id="pvMode"></span><span class="grow"></span><button class="btn ghost" type="button" id="pvReload">Reload</button><button class="btn primary" type="button" id="pvClose">Close</button></header>
+  <div id="pvStage"></div>
+</section>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="/admin/admin.js"></script>
+</body>
+</html>

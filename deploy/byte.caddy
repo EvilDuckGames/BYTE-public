@@ -1,0 +1,24 @@
+# BYTE. Its own addresses on purpose: it shows other websites inside its pages and runs
+# untrusted game code, so neither may share an origin with a site that has accounts.
+byte.example.com {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        X-Robots-Tag "noindex, nofollow"
+        Strict-Transport-Security "max-age=31536000"
+    }
+    # The owner dashboard is never served from the internet.
+    @admin path /admin /admin/*
+    respond @admin 404
+    reverse_proxy 127.0.0.1:8900 {
+        header_up X-Forwarded-For {remote_host}
+    }
+}
+
+# Game files only.
+other.byte.example.com {
+    encode zstd gzip
+    header X-Robots-Tag "noindex, nofollow"
+    reverse_proxy 127.0.0.1:8902
+}

@@ -1,0 +1,8 @@
+node_modules
+.work/
+media/
+data/
+*.log
+*.key
+*.crt
+*.pem

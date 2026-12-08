@@ -1,0 +1,31 @@
+# BYTE as a system service. Installed by deploy/install-on-server.sh (run with sudo on the server).
+[Unit]
+Description=BYTE (byte.example.com)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=byte
+Group=byte
+WorkingDirectory=/home/byte/byte
+# All three listeners stay on this machine; Caddy is the only way in from outside.
+# The owner dashboard (8901) is NOT published: reach it over SSH (ssh -L 8901:127.0.0.1:8901 byte@your-server).
+Environment=NODE_ENV=production PORT=8900 HOST=127.0.0.1 ADMIN_HOST=127.0.0.1 GAMES_HOST=127.0.0.1
+Environment=GAMES_ORIGIN=https://other.byte.example.com
+# Environment=LANDING_URL=https://example.com/apps/   # only if the launcher page lives on another site
+# The games library is large: it lives on the storage disk, not the system disk.
+Environment=BYTE_DATA=/var/lib/byte/data
+# Optional extra settings (custom domains, the bot's shared secret). Kept out of Git; fine if the file is absent.
+EnvironmentFile=-/etc/byte/byte.env
+ExecStart=/home/byte/byte/scripts/start.sh
+Restart=on-failure
+RestartSec=5
+TasksMax=512
+MemoryMax=3G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/byte/data
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

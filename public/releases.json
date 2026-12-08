@@ -1,0 +1,113 @@
+{
+ "_how": "Newest first. The first entry is the BYTE version shown in About, the changelog, the what's-new notice and bug reports. To publish notes: add an entry at the top, then deploy (deploy/stage.sh --code). Sections are optional: added, fixed, faster, known. Keep lines short and in plain words.",
+ "releases": [
+  {
+   "version": "1.8.0",
+   "date": "2026-11-23",
+   "title": "Background pictures and online levels",
+   "added": [
+    "Background picture in Settings: 12 simple pictures, or upload your own image. It stays in this browser."
+   ],
+   "fixed": [
+    "Geometry Dash: online levels load again."
+   ]
+  },
+  {
+   "version": "1.7.0",
+   "date": "2026-11-23",
+   "title": "Launcher, hide key and a big bug hunt",
+   "added": [
+    "BYTE now opens from one address: a black page first, then the home page, then BYTE.",
+    "Hide BYTE in one key: Alt+H turns everything black until you click or press a key.",
+    "Connect your own domain from the BYTE Discord server with a button.",
+    "A full screen button."
+   ],
+   "fixed": [
+    "The Back arrow no longer closes BYTE when there is nothing to go back to.",
+    "Your tabs are kept if BYTE has trouble starting.",
+    "Links that open one website no longer open it again on every reload.",
+    "Downloads that were cut off no longer hang forever.",
+    "About and the custom domains page fit a phone screen.",
+    "Damaged saved bookmarks or history can no longer stop BYTE from starting."
+   ]
+  },
+  {
+   "version": "1.6.0",
+   "date": "2026-11-22",
+   "title": "Community update",
+   "added": [
+    "Report a bug: tell us about a broken site, game or anything else, right from the menu.",
+    "Your tabs come back after a reload or when you reopen BYTE.",
+    "Keyboard shortcuts for tabs, the address bar and reload.",
+    "A status page (byte://status) that checks what is working right now.",
+    "This changelog, and a small notice when BYTE is updated."
+   ],
+   "fixed": [
+    "Game favorites: no duplicates, and games that were removed no longer leave gaps.",
+    "When the Full engine cannot start, BYTE now says so and offers Retry."
+   ]
+  },
+  {
+   "version": "1.5.0",
+   "date": "2026-11-22",
+   "title": "Sign-ins and tab options",
+   "added": [
+    "Choose your own tab title and tab icon in Settings.",
+    "Open BYTE inside an about:blank tab.",
+    "Submit a game: suggest games from the Apps page."
+   ],
+   "fixed": [
+    "GeForce NOW sign-in works in Server rewrite mode, without the Full engine.",
+    "Site sign-ins that open a pop-up or come back to the page now stay inside BYTE."
+   ]
+  },
+  {
+   "version": "1.4.0",
+   "date": "2026-11-22",
+   "title": "Browsing modes",
+   "added": [
+    "Settings > Engine: choose Full compatibility or Server rewrite.",
+    "Pick where the Full engine files load from."
+   ],
+   "faster": [
+    "The Full engine files are downloaded only when you open your first web page."
+   ]
+  },
+  {
+   "version": "1.3.0",
+   "date": "2026-11-22",
+   "title": "New page engine",
+   "added": [
+    "Full engine version 2: more sites work, and YouTube videos play."
+   ],
+   "fixed": [
+    "Pages no longer make requests that skip BYTE."
+   ],
+   "known": [
+    "Some sites show their own are-you-human check or refuse proxied visits."
+   ]
+  },
+  {
+   "version": "1.2.0",
+   "date": "2026-11-22",
+   "title": "Soundboard and Apps",
+   "added": [
+    "Soundboard with search and favorites.",
+    "The Apps page.",
+    "Choose your search engine in Settings."
+   ]
+  },
+  {
+   "version": "1.1.0",
+   "date": "2026-11-22",
+   "title": "Games",
+   "added": [
+    "Games library with search, categories, favorites and a full-screen player.",
+    "Themes with animated backgrounds, bookmarks and history."
+   ],
+   "faster": [
+    "BYTE's own files are compressed and cached."
+   ]
+  }
+ ]
+}

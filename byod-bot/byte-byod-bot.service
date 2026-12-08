@@ -1,0 +1,25 @@
+# BYTE BYOD Discord bot. Example service: nothing installs it by itself.
+# See docs/BYOD_DISCORD_BOT_SETUP.md. Its settings (the token too) are in /home/byte/byte/byod-bot/.env
+[Unit]
+Description=BYTE BYOD Discord bot
+After=network-online.target byte.service
+Wants=network-online.target
+
+[Service]
+User=byte
+Group=byte
+WorkingDirectory=/home/byte/byte/byod-bot
+ExecStart=/home/byte/byte/byod-bot/start.sh
+Restart=on-failure
+RestartSec=15
+# Exit code 78 means "not set up" (missing or wrong settings): do not restart in a loop.
+RestartPreventExitStatus=78
+MemoryMax=300M
+NoNewPrivileges=yes
+ProtectSystem=strict
+# Only its own small state file (which posts BYTE has not confirmed yet) is written.
+ReadWritePaths=/home/byte/byte/byod-bot
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

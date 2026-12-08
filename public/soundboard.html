@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-glass="on" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Soundboard</title>
+<script src="/boot.js"></script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/__byte/pages.css">
+<style>
+.sb-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 22px; }
+.sb-head h1 { font-size: 34px; font-weight: 760; letter-spacing: -.02em; }
+.sb-head p { margin-top: 4px; color: var(--dim); }
+.sb-head .search { flex: 1 1 280px; max-width: 460px; margin-left: auto; }
+.sb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 22px 0 18px; }
+.sb-bar .tab[aria-pressed="true"] { color: var(--text); border-color: rgb(var(--accent-rgb) / .6); background: rgb(var(--accent-rgb) / .16); }
+.sb-bar .grow { flex: 1; }
+.sb-vol { display: flex; align-items: center; gap: 8px; color: var(--dim); flex: none; }
+.sb-vol input { flex: none; }
+.sb-vol .i { width: 18px; height: 18px; }
+.sb-vol input { width: 120px; accent-color: rgb(var(--accent-rgb)); }
+.sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 18px 10px; }
+.snd { position: relative; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 6px 4px; text-align: center; }
+.snd .pad { width: 84px; height: 84px; border-radius: 50%; border: 0; cursor: pointer; background: var(--c);
+  box-shadow: inset 0 -9px 0 rgb(0 0 0 / .26), inset 0 7px 12px rgb(255 255 255 / .34), 0 9px 0 -1px rgb(0 0 0 / .42), 0 16px 22px -8px rgb(0 0 0 / .6);
+  transition: transform .09s, box-shadow .09s, filter var(--d1); outline-offset: 5px; }
+.snd .pad:hover { filter: brightness(1.1); }
+.snd .pad:active, .snd.on .pad { transform: translateY(6px); box-shadow: inset 0 -5px 0 rgb(0 0 0 / .26), inset 0 5px 10px rgb(255 255 255 / .3), 0 3px 0 -1px rgb(0 0 0 / .42), 0 8px 14px -8px rgb(0 0 0 / .6); }
+.snd.on .pad { filter: brightness(1.18) drop-shadow(0 0 14px var(--c)); }
+.snd.bad .pad { filter: grayscale(1) brightness(.6); }
+.snd .nm { font-size: 13px; font-weight: 600; line-height: 1.25; max-height: 2.5em; overflow: hidden; overflow-wrap: anywhere; }
+.snd .fav { position: absolute; top: 0; right: calc(50% - 56px); width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; color: var(--faint); background: rgb(var(--base-rgb) / .72); opacity: 0; transition: opacity var(--d1), color var(--d1); }
+.snd:hover .fav, .snd .fav:focus-visible, .snd .fav[aria-pressed="true"] { opacity: 1; }
+.snd .fav[aria-pressed="true"] { color: #ff5b7f; }
+.snd .fav[aria-pressed="true"] .i { fill: currentColor; }
+.snd .fav .i { width: 16px; height: 16px; }
+@media (hover: none) { .snd .fav { opacity: 1; } }
+.sb-msg { margin: 40px 0; text-align: center; color: var(--dim); }
+.sb-more { display: flex; justify-content: center; margin-top: 28px; }
+.sb-foot { margin-top: 34px; color: var(--faint); font-size: 12.5px; text-align: center; }
+@media (max-width: 560px) { .sb-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .snd .pad { width: 70px; height: 70px; } .snd .fav { right: calc(50% - 48px); } .sb-vol input { width: 84px; } .sb-bar .grow { flex-basis: 100%; height: 0; } .sb-bar #stop { margin-left: auto; } }
+</style>
+</head>
+<body>
+<div class="scroll"><div class="wrap">
+  <header class="sb-head">
+    <div><h1>Soundboard</h1><p>Tap a button. Tap it again to stop.</p></div>
+    <label class="search glass" id="searchBox"><span id="searchIcon"></span><input id="q" type="search" placeholder="Search sounds" autocomplete="off" spellcheck="false" maxlength="60" aria-label="Search sounds"></label>
+  </header>
+  <div class="sb-bar">
+    <button class="btn ghost tab" type="button" id="tabTop" aria-pressed="true">Trending</button>
+    <button class="btn ghost tab" type="button" id="tabFav" aria-pressed="false">Favorites</button>
+    <span class="grow"></span>
+    <label class="sb-vol" title="Volume"><span id="volIcon"></span><input id="sbVol" type="range" min="0" max="100" step="1" aria-label="Volume"></label>
+    <button class="btn ghost" type="button" id="stop">Stop all</button>
+  </div>
+  <div class="sb-grid" id="grid"></div>
+  <p class="sb-msg" id="msg" hidden></p>
+  <div class="sb-more"><button class="btn ghost" type="button" id="more" hidden>Show more</button></div>
+  <p class="sb-foot">Sounds are found on MyInstants and played from there. BYTE does not store them.</p>
+</div></div>
+<script src="/__byte/pages.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  $('searchIcon').innerHTML = Page.icon('search'); $('volIcon').innerHTML = Page.icon('vol');
+  let favs = Page.store.get('byte:sounds:fav', []).filter(s => s && s.file && s.name);
+  let volume = Math.max(0, Math.min(1, +Page.store.get('byte:sounds:vol', 0.8)));
+  let view = 'top', query = '', page = 1, list = [], token = 0;
+  const playing = new Map();                     // file -> { audio, el }
+  $('sbVol').value = Math.round(volume * 100);
+
+  function stop(file) {
+    const p = playing.get(file); if (!p) return;
+    playing.delete(file);
+    try { p.audio.pause(); p.audio.removeAttribute('src'); p.audio.load(); } catch (e) {}
+    document.querySelectorAll('.snd.on').forEach(el => { if (el.dataset.file === file) el.classList.remove('on'); });
+  }
+  function play(s, el) {
+    if (playing.has(s.file)) return stop(s.file);
+    const audio = new Audio('/__byte/sound/' + encodeURIComponent(s.file));
+    audio.volume = volume;
+    playing.set(s.file, { audio });
+    el.classList.add('on'); el.classList.remove('bad');
+    audio.addEventListener('ended', () => stop(s.file));
+    audio.addEventListener('error', () => { if (playing.get(s.file) && playing.get(s.file).audio === audio) { stop(s.file); el.classList.add('bad'); el.querySelector('.pad').title = 'This sound could not be played'; } });
+    audio.play().catch(() => {});
+  }
+  const isFav = f => favs.some(s => s.file === f);
+  function toggleFav(s) {
+    favs = isFav(s.file) ? favs.filter(x => x.file !== s.file) : [{ name: s.name, file: s.file, color: s.color }, ...favs].slice(0, 300);
+    Page.store.set('byte:sounds:fav', favs);
+    if (view === 'fav') draw(favs, false);
+  }
+  function tile(s) {
+    const el = document.createElement('div'); el.className = 'snd' + (playing.has(s.file) ? ' on' : ''); el.dataset.file = s.file;
+    el.style.setProperty('--c', /^#[0-9a-f]{3,8}$/.test(s.color) ? s.color : '#4d96ff');
+    const pad = document.createElement('button'); pad.type = 'button'; pad.className = 'pad'; pad.setAttribute('aria-label', 'Play ' + s.name);
+    pad.addEventListener('click', () => play(s, el));
+    const fav = document.createElement('button'); fav.type = 'button'; fav.className = 'fav'; fav.innerHTML = Page.icon('heart');
+    const mark = () => { const on = isFav(s.file); fav.setAttribute('aria-pressed', on); fav.title = on ? 'Remove from favorites' : 'Add to favorites'; fav.setAttribute('aria-label', fav.title + ': ' + s.name); };
+    mark(); fav.addEventListener('click', () => { toggleFav(s); mark(); });
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = s.name; nm.title = s.name;
+    el.append(pad, fav, nm);
+    return el;
+  }
+  function say(text) { $('msg').textContent = text || ''; $('msg').hidden = !text; }
+  function draw(items, more, add) {
+    if (add) $('grid').append(...items.map(tile)); else $('grid').replaceChildren(...items.map(tile));
+    $('more').hidden = !more;
+    say($('grid').children.length ? '' : view === 'fav' ? 'No favorites yet. Tap the heart on a sound to keep it here.' : query ? 'No sounds found for that. Try another word.' : 'No sounds to show right now.');
+  }
+  async function load(add) {
+    const mine = ++token;
+    if (!add) { page = 1; list = []; $('grid').replaceChildren(); $('more').hidden = true; say('Loading…'); }
+    $('more').disabled = true;
+    try {
+      const r = await fetch('/__byte/sounds?page=' + page + (query ? '&q=' + encodeURIComponent(query) : ''));
+      const j = await r.json().catch(() => ({}));
+      if (mine !== token) return;
+      if (!r.ok) throw new Error(j.error || 'Could not load sounds. Try again in a moment.');
+      const fresh = j.sounds.filter(s => !list.some(x => x.file === s.file));
+      list = list.concat(fresh);
+      draw(fresh, j.more && page < 20, add);
+    } catch (e) { if (mine === token) { if (!add) $('grid').replaceChildren(); $('more').hidden = true; say(e.message); } }
+    $('more').disabled = false;
+  }
+  function show(v) {
+    view = v;
+    $('tabTop').setAttribute('aria-pressed', v === 'top'); $('tabFav').setAttribute('aria-pressed', v === 'fav');
+    $('tabTop').textContent = query && v === 'top' ? 'Results' : 'Trending';
+    if (v === 'fav') { token++; draw(favs, false); } else load(false);
+  }
+  let timer = 0;
+  $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { const q = $('q').value.trim(); if (q === query && view === 'top') return; query = q; show('top'); }, 450); });
+  $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); query = $('q').value.trim(); show('top'); } });
+  $('tabTop').addEventListener('click', () => show('top'));
+  $('tabFav').addEventListener('click', () => show('fav'));
+  $('more').addEventListener('click', () => { page++; load(true); });
+  $('stop').addEventListener('click', () => { for (const f of [...playing.keys()]) stop(f); });
+  $('sbVol').addEventListener('input', () => { volume = $('sbVol').value / 100; Page.store.set('byte:sounds:vol', volume); for (const p of playing.values()) p.audio.volume = volume; });
+  addEventListener('pagehide', () => { for (const f of [...playing.keys()]) stop(f); });
+  show('top');
+})();
+</script>
+</body>
+</html>

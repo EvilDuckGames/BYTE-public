@@ -1,0 +1,42 @@
+# BYTE custom domains (BYOD): the reverse-proxy part.
+#
+# NOT INSTALLED BY ANYTHING. NOT YET TRIED ON A REAL CADDY (written from Caddy 2's documentation).
+# Before using it:  caddy validate --config /etc/caddy/Caddyfile   and test with one domain of your own.
+# Full steps: docs/BYOD_SETUP.md
+#
+# What it does: for any hostname that is not one of the sites named elsewhere in the Caddyfile,
+# Caddy first asks BYTE "may I get a certificate for this name?". BYTE says yes only for domains
+# whose owner passed the DNS check and that are not disabled. Everything else gets no certificate
+# and no page. Named sites (byte.example.com and the rest) always win over this catch-all,
+# so nothing about them changes.
+
+# --- 1. This goes into the GLOBAL options block at the very top of the main Caddyfile.
+#        If there is already a { ... } block at the top, add only the on_demand_tls part inside it.
+#
+# {
+#     on_demand_tls {
+#         ask http://127.0.0.1:8900/__byod/ask
+#     }
+# }
+
+# --- 2. This is the catch-all site. Import this file from the main Caddyfile (import /path/to/byod.caddy)
+#        or paste the block below into it.
+https:// {
+    tls {
+        on_demand
+    }
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        X-Robots-Tag "noindex, nofollow"
+    }
+    # Never through a custom domain: the owner dashboard, the certificate question, the bot's API.
+    @private path /admin /admin/* /__byod/* /byod-bot/*
+    respond @private 404
+    reverse_proxy 127.0.0.1:8900 {
+        header_up X-Forwarded-For {remote_host}
+        # Tells BYTE this request came in on a custom domain, so it serves only connected, active ones.
+        header_up X-Byte-Custom-Domain 1
+    }
+}

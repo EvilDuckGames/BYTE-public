@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-glass="on" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Game</title>
+<script src="/boot.js"></script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/__byte/pages.css">
+</head>
+<body class="player">
+<div id="pshell">
+  <div id="reveal"></div>
+  <button id="revealBtn" type="button" aria-label="Show controls"></button>
+  <header id="pbar" class="glass">
+    <button class="icon-btn back" id="pBack" type="button" title="Back to Games"></button>
+    <span class="title" id="pTitle"></span>
+    <span class="grow"></span>
+    <button class="icon-btn" id="pRestart" type="button" title="Restart the game" aria-label="Restart"></button>
+    <button class="icon-btn" id="pReload" type="button" title="Reload (loads the game again from scratch)" aria-label="Reload"></button>
+    <button class="icon-btn" id="pPause" type="button" title="Pause" aria-label="Pause" aria-pressed="false" hidden></button>
+    <span class="sep" id="audioSep" hidden></span>
+    <button class="icon-btn" id="pMute" type="button" title="Mute (M)" aria-label="Mute" aria-pressed="false" hidden></button>
+    <input id="vol" type="range" min="0" max="100" step="1" aria-label="Volume" hidden>
+    <span class="sep"></span>
+    <button class="icon-btn mode" id="pSize" type="button" title="Change how the game fits the window"></button>
+    <button class="icon-btn" id="pFps" type="button" title="Show frames per second" aria-label="FPS" aria-pressed="false" hidden></button>
+    <button class="icon-btn" id="pPerf" type="button" title="Performance mode: pauses the animated background and simplifies the interface while you play" aria-label="Performance mode" aria-pressed="false"></button>
+    <button class="icon-btn" id="pFull" type="button" title="Fullscreen (F)" aria-label="Fullscreen" aria-pressed="false"></button>
+  </header>
+  <main id="stage">
+    <div id="box"></div>
+    <div id="fpsBox" hidden></div>
+    <div id="cover"><div class="art" id="coverArt"></div><div class="panel" id="coverPanel"></div></div>
+    <div id="pnote" hidden></div>
+  </main>
+</div>
+<script src="/__byte/pages.js"></script>
+<script src="/__byte/play.js"></script>
+</body>
+</html>

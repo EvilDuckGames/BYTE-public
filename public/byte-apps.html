@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-glass="on" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Apps</title>
+<script src="/boot.js"></script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/__byte/pages.css">
+</head>
+<body>
+<div class="scroll"><div class="wrap">
+  <header class="apps-head">
+    <h1>Apps</h1>
+    <p>Everything you can open from here.</p>
+  </header>
+  <div class="app-grid" id="apps"></div>
+  <h2 class="apps-sub">In BYTE</h2>
+  <div class="tool-row" id="inside"></div>
+</div></div>
+<script src="/__byte/pages.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const apps = [
+    { id: 'games', kind: 'Play', name: 'Games', text: 'Pick a game and play it right here. Nothing to install.', url: 'byte://games', go: 'Open Games', mark: Page.icon('pad') },
+    { id: 'sounds', kind: 'Fun', name: 'Soundboard', text: 'Thousands of sound buttons. Search, tap to play, and keep your favorites.', url: 'byte://soundboard', go: 'Open Soundboard', mark: Page.icon('vol') },
+  ];
+  for (const a of apps) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'app-tile glass'; b.dataset.app = a.id;
+    b.innerHTML = `<span class="top"><span class="mark"></span><span><span class="kind"></span><span class="name"></span></span></span><span class="text"></span><span class="go"><span class="note"></span><span class="btn primary"></span></span>`;
+    if (a.img) { const i = new Image(); i.alt = ''; i.src = a.img; b.querySelector('.mark').append(i); } else b.querySelector('.mark').innerHTML = a.mark;
+    b.querySelector('.kind').textContent = a.kind; b.querySelector('.name').textContent = a.name;
+    b.querySelector('.text').textContent = a.text; b.querySelector('.btn').textContent = a.go;
+    b.addEventListener('click', () => Page.open(a.url));
+    $('apps').append(b);
+  }
+  const chip = (box, label, url) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.textContent = label; b.addEventListener('click', () => Page.open(url)); box.append(b); };
+  for (const [label, url] of [['Soundboard', 'byte://soundboard'], ['Bookmarks', 'byte://bookmarks'], ['History', 'byte://history'], ['Themes', 'byte://themes'], ['Settings', 'byte://settings'], ['About BYTE', 'byte://about']]) chip($('inside'), label, url);
+  // How many games there are right now (left blank if that cannot be read).
+  fetch('/__byte/games').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return;
+    const n = j.games.length;
+    document.querySelector('[data-app=games] .note').textContent = n === 0 ? 'No games yet' : n === 1 ? '1 game' : n + ' games';
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>

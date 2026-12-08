@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-glass="on" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>What’s new</title>
+<script src="/boot.js"></script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/__byte/pages.css">
+</head>
+<body>
+<div class="scroll"><div class="wrap">
+  <article class="doc glass">
+    <h1>What’s new in BYTE</h1>
+    <p class="lead" id="now">Loading…</p>
+    <div id="list"></div>
+    <div class="row" style="margin-top:18px"><button class="btn ghost" id="toReport" type="button">Report a bug</button><button class="btn ghost" id="toStatus" type="button">Service status</button></div>
+  </article>
+</div></div>
+<script src="/__byte/pages.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const SECTIONS = [['added', 'New'], ['fixed', 'Fixed'], ['faster', 'Faster'], ['known', 'Known issues']];
+  const day = d => { const t = new Date(d + 'T12:00:00'); return isNaN(t) ? d : t.toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' }); };
+  $('toReport').addEventListener('click', () => Page.open('byte://report'));
+  $('toStatus').addEventListener('click', () => Page.open('byte://status'));
+  fetch('/__byte/releases', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+    const list = (j.releases || []).filter(r => r && r.version);
+    if (!list.length) throw 0;
+    $('now').textContent = `You are using BYTE ${list[0].version}.`;
+    $('list').replaceChildren(...list.map((r, i) => {
+      const s = el('section', 'rel'); s.dataset.version = r.version;
+      const head = el('div', 'head');
+      head.append(el('span', 'ver', 'BYTE ' + r.version));
+      if (r.title) head.append(el('span', '', r.title));
+      if (i === 0) head.append(el('span', 'tag', 'Current'));
+      if (r.date) head.append(el('span', 'date', day(r.date)));
+      s.append(head);
+      for (const [key, label] of SECTIONS) {
+        const items = Array.isArray(r[key]) ? r[key].filter(x => typeof x === 'string' && x) : [];
+        if (!items.length) continue;
+        const ul = el('ul'); for (const x of items) ul.append(el('li', '', x));
+        s.append(el('h3', '', label), ul);
+      }
+      return s;
+    }));
+    // Opening this page counts as having seen the news.
+    try { localStorage.setItem('byte:seenVersion', list[0].version); } catch {}      // plain text, the way BYTE's window reads it
+    Page.tell('seen-version', { version: list[0].version });
+  }).catch(() => { $('now').textContent = 'The list of updates could not be loaded. Check your connection and reload this page.'; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "name": "byte-browser",
+  "version": "1.0.0",
+  "description": "BYTE: a browser in a web page that loads every site through this server",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@mercuryworkshop/epoxy-transport": "3.0.2",
+    "@mercuryworkshop/libcurl-transport": "2.0.6",
+    "@mercuryworkshop/scramjet": "2.1.0",
+    "@mercuryworkshop/scramjet-controller": "0.1.0",
+    "@mercuryworkshop/wisp-js": "^0.5.3"
+  },
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "files": [
+    "server.js",
+    "games.js",
+    "zip.js",
+    "sounds.js",
+    "themes.json",
+    "public/",
+    "scripts/",
+    "deploy/",
+    "README.md"
+  ]
+}

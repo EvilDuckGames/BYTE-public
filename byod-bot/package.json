@@ -1,0 +1,10 @@
+{
+  "name": "byte-byod-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Announces newly connected BYTE custom domains in a Discord channel",
+  "main": "index.js",
+  "scripts": { "start": "node index.js", "test": "node --test" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "discord.js": "^14.16.0" }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-glass="off" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>BYTE Community · Owner</title>
+<link rel="stylesheet" href="/admin/base.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<main id="login" hidden>
+  <div class="card">
+    <div class="mark">BYTE</div>
+    <h1>Community dashboard</h1>
+    <p id="loginHelp">Sign in on the games dashboard first, then come back here.</p>
+    <a class="btn primary" href="/admin/games">Go to sign-in</a>
+  </div>
+</main>
+<div id="app" hidden>
+  <header id="top">
+    <div class="brand"><span class="mark">BYTE</span><span>Community</span></div>
+    <nav class="tabs"><a class="btn ghost" href="/admin/games">Games</a><button class="btn ghost" type="button" data-tab="reports" id="tabReports">Bug reports</button><button class="btn ghost" type="button" data-tab="domains" id="tabDomains">Domains</button></nav>
+    <span class="grow"></span>
+    <button class="btn ghost" id="refresh" type="button">Refresh</button>
+  </header>
+  <div id="main">
+    <section id="reports">
+      <div class="listhead"><h2>Bug reports</h2><span id="rCounts"></span><span class="grow"></span>
+        <select class="input" id="rFilter" aria-label="Show"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></div>
+      <div id="rList"></div>
+      <p class="empty" id="rNone" hidden>No reports here.</p>
+    </section>
+    <section id="domains" hidden>
+      <div class="listhead"><h2>Custom domains</h2><span id="dCounts"></span><span class="grow"></span><button class="btn ghost" type="button" id="dPause"></button></div>
+      <p class="sub" id="dMode"></p>
+      <div id="dList"></div>
+      <p class="empty" id="dNone" hidden>No domains yet.</p>
+      <div class="listhead"><h2>Discord announcements</h2><span id="aCounts"></span></div>
+      <p class="sub" id="aBot"></p>
+      <div id="aList"></div>
+      <p class="empty" id="aNone" hidden>No announcements yet.</p>
+      <div class="listhead"><h2>Recent bot problems</h2></div>
+      <div id="eList"></div>
+      <p class="empty" id="eNone" hidden>None.</p>
+      <div class="listhead"><h2>Dashboard actions</h2></div>
+      <div id="logList"></div>
+      <p class="empty" id="logNone" hidden>None yet.</p>
+    </section>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="/admin/community.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "byte-launcher",
+  "version": "1.5.0",
+  "description": "Launcher page for BYTE",
+  "main": "index.html",
+  "files": ["index.html"],
+  "license": "UNLICENSED"
+}

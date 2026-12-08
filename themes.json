@@ -1,0 +1,104 @@
+{
+  "default": "blue",
+  "themes": [
+    {
+      "id": "blue",
+      "name": "Blue",
+      "source": "NeonBlue.mp4",
+      "accent": "#4d96ff",
+      "accent2": "#1f9fdb"
+    },
+    {
+      "id": "copper",
+      "name": "Copper",
+      "source": "NeonCopper.mp4",
+      "accent": "#ff7e4d",
+      "accent2": "#db201f"
+    },
+    {
+      "id": "cyan",
+      "name": "Cyan",
+      "source": "NeonCyan.mp4",
+      "accent": "#4dfffc",
+      "accent2": "#1fdba6"
+    },
+    {
+      "id": "green",
+      "name": "Green",
+      "source": "NeonGreen.mp4",
+      "accent": "#4dff5a",
+      "accent2": "#43db1f"
+    },
+    {
+      "id": "navy",
+      "name": "Navy Blue",
+      "source": "NeonNavyBlue.mp4",
+      "accent": "#4d60ff",
+      "accent2": "#1f67db"
+    },
+    {
+      "id": "pink",
+      "name": "Pink",
+      "source": "NeonPink.mp4",
+      "accent": "#ff4da3",
+      "accent2": "#db1fad"
+    },
+    {
+      "id": "purple",
+      "name": "Purple",
+      "source": "NeonPurple.mp4",
+      "accent": "#ff4dfa",
+      "accent2": "#ae1fdb"
+    },
+    {
+      "id": "red",
+      "name": "Red",
+      "source": "NeonRed.mp4",
+      "accent": "#ff4d57",
+      "accent2": "#db1f5c"
+    },
+    {
+      "id": "sky-blue",
+      "name": "Sky Blue",
+      "source": "NeonSkyBlue.mp4",
+      "accent": "#4dcbff",
+      "accent2": "#1fd8db"
+    },
+    {
+      "id": "toxic-green",
+      "name": "Toxic Green",
+      "source": "NeonToxicGlowGreen.mp4",
+      "accent": "#a6ff4d",
+      "accent2": "#b0db1f"
+    },
+    {
+      "id": "violet",
+      "name": "Violet",
+      "source": "NeonViolet.mp4",
+      "accent": "#a24dff",
+      "accent2": "#461fdb"
+    },
+    {
+      "id": "black",
+      "name": "Black",
+      "source": "NeonWhite.mp4",
+      "accent": "#e6eeff",
+      "accent2": "#9aa8c4"
+    },
+    {
+      "id": "yellow-gold",
+      "name": "Yellow Gold",
+      "source": "NeonYellowGold.mp4",
+      "accent": "#ffeb4d",
+      "accent2": "#db931f"
+    },
+    {
+      "id": "white",
+      "name": "White",
+      "source": "black-on-white-topographical-map.mp4",
+      "mode": "light",
+      "accent": "#1c2433",
+      "accent2": "#55607a"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-glass="on" data-mode="dark" data-bg="video">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050b18">
+<title>BYTE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230b3a82' stroke='%23000' stroke-width='3'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-weight='700' font-size='38' text-anchor='middle' fill='%23fff' stroke='%23000' stroke-width='2.5' paint-order='stroke'%3EB%3C/text%3E%3C/svg%3E">
+<script src="/boot.js"></script>
+<script>try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('intro'); } catch (e) {}</script>
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/ui.css">
+</head>
+<body>
+<div id="backdrop" aria-hidden="true"><div class="layer in first"></div></div>
+<div id="wallpaper" aria-hidden="true" hidden></div>
+
+<div id="intro" aria-hidden="true">
+  <div class="intro-stack">
+    <div class="intro-mark" data-text="BYTE"><span>B</span><span>Y</span><span>T</span><span>E</span></div>
+    <div class="intro-line"></div>
+  </div>
+</div>
+<script>
+// Startup animation. Kept apart from ui.js so the UI always appears, even if that script fails.
+(function () {
+  var root = document.documentElement, done = false;
+  function end() {
+    if (done) return; done = true;
+    root.classList.add('intro-out'); root.classList.remove('intro');
+    setTimeout(function () {
+      var el = document.getElementById('intro'); if (el) el.remove();
+      root.classList.remove('intro-out');
+      dispatchEvent(new Event('byte:ready'));
+    }, 700);
+  }
+  if (!root.classList.contains('intro')) { var el = document.getElementById('intro'); if (el) el.remove(); return; }
+  setTimeout(end, 1300);
+  addEventListener('pointerdown', end, { once: true });
+  addEventListener('keydown', end, { once: true });
+})();
+</script>
+
+<header id="chrome" class="glass">
+  <div id="tabs" role="tablist" aria-label="Tabs">
+    <div id="tabInd" aria-hidden="true"></div>
+    <button id="new" class="icon-btn" type="button" title="New tab (Ctrl+T or Alt+T)" aria-label="New tab"></button>
+  </div>
+  <div class="seam" aria-hidden="true"></div>
+  <div id="bar">
+    <div class="navgroup">
+      <button class="icon-btn" id="back" type="button" title="Back" aria-label="Back"></button>
+      <button class="icon-btn" id="fwd" type="button" title="Forward" aria-label="Forward"></button>
+      <button class="icon-btn" id="reload" type="button" title="Reload" aria-label="Reload"></button>
+      <button class="icon-btn" id="homeBtn" type="button" title="Home" aria-label="Home"></button>
+    </div>
+    <form id="go" role="search">
+      <span id="addrIcon" aria-hidden="true"></span>
+      <input id="addr" placeholder="Search or type an address" autocomplete="off" spellcheck="false" aria-label="Address">
+      <button type="button" id="star" class="icon-btn small" title="Bookmark this page (Alt+B)" aria-label="Bookmark this page" aria-pressed="false"></button>
+    </form>
+    <button class="icon-btn" id="engineBtn" type="button" aria-label="Engine problem: details" hidden></button>
+    <button class="icon-btn" id="fsBtn" type="button" title="Full screen" aria-label="Full screen" aria-pressed="false"></button>
+    <button class="icon-btn" id="gamesBtn" type="button" title="Games (Alt+G)" aria-label="Games"></button>
+    <button class="icon-btn" id="menuBtn" type="button" title="Menu" aria-label="Menu" aria-haspopup="menu" aria-expanded="false"></button>
+  </div>
+  <div class="seam" aria-hidden="true"></div>
+  <nav id="bmbar" aria-label="Bookmarks bar">
+    <div id="bmItems"></div>
+    <span id="bmEmpty" hidden>Bookmark pages with the star in the address bar</span>
+  </nav>
+</header>
+
+<main id="views">
+  <div id="progress"></div>
+  <section id="home" aria-label="New tab">
+    <div id="bgStatus" class="glass" role="status" hidden><span class="spinner"></span><span></span></div>
+    <div class="home-inner">
+      <h1>BYTE</h1>
+      <form id="homeGo" role="search">
+        <span class="well glass" aria-hidden="true"></span>
+        <span class="lead" aria-hidden="true"></span>
+        <input id="homeAddr" placeholder="Search or type an address" autocomplete="off" spellcheck="false" aria-label="Search or address">
+      </form>
+      <div id="homeLinks"></div>
+      <div id="tiles"><button type="button" class="tile add" id="tileAdd" aria-label="Add bookmark"><span class="plus" aria-hidden="true"></span><span>Add</span></button></div>
+    </div>
+  </section>
+</main>
+
+<button id="fab" class="glass" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false"></button>
+
+<div id="menu" class="popover" role="menu" hidden></div>
+
+<form id="bmEdit" class="popover" hidden>
+  <h3 id="bmEditTitle">Edit bookmark</h3>
+  <label class="field">Name<input class="input" id="bmName" autocomplete="off" spellcheck="false"></label>
+  <label class="field" id="bmUrlRow">Address<input class="input" id="bmUrl" autocomplete="off" spellcheck="false" inputmode="url"></label>
+  <label class="field" id="bmFolderRow">Folder<select class="input" id="bmFolder"></select></label>
+  <div class="btns">
+    <button type="button" class="btn ghost danger left" id="bmRemove">Remove</button>
+    <button type="submit" class="btn primary">Done</button>
+  </div>
+</form>
+
+<div id="scrim" hidden></div>
+<aside id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
+  <header class="sheet-head"><h2 id="panelTitle">Bookmarks</h2><button class="icon-btn" id="panelClose" type="button" aria-label="Close"></button></header>
+  <div id="panelBody"></div>
+</aside>
+
+<section id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+  <header class="sheet-head"><h2 id="setTitle">Settings</h2><button class="icon-btn" id="setClose" type="button" aria-label="Close settings"></button></header>
+  <div id="setBody"></div>
+</section>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<aside id="whatsNew" class="glass" role="status" aria-live="polite" aria-label="BYTE update" hidden>
+  <button class="icon-btn small wn-x" type="button" title="Dismiss" aria-label="Dismiss"></button>
+  <div class="wn-title"></div>
+  <ul class="wn-list"></ul>
+  <button class="btn primary wn-go" type="button"></button>
+</aside>
+<div id="dropLine" hidden></div>
+
+<script>
+// If an engine file does not load or stops with an error, remember exactly what happened so BYTE can say so.
+window.__engineLog = [];
+addEventListener('error', function (e) { if (window.__engineDone) return; try { window.__engineLog.push(e.message ? 'error: ' + e.message + ' (' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ')' : 'not loaded: ' + ((e.target && e.target.src) || '').split('/').pop()); } catch (x) {} }, true);
+</script>
+<script>window.__engineDone = 1;</script>
+<script src="/ui.js"></script>
+</body>
+</html>
