@@ -6,6 +6,9 @@ a games library and a soundboard. Every page is fetched through the server you r
 This is the public, self-hosted version. It contains no accounts, keys, games or theme videos:
 you add your own.
 
+**Easiest way to set it up:** send the prompt in [`Connect_to_server_AI_PROMT.md`](Connect_to_server_AI_PROMT.md)
+to an AI coding assistant. It gets the newest code, asks where you are hosting it, and walks you through the rest.
+
 ## Run it on your own computer
 
 Needs Node.js 20 or newer.
