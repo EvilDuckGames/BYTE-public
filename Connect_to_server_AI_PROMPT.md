@@ -55,21 +55,70 @@ printed before you go on.
 
 ## Step 2: ask me where it will run
 
-Ask me these, one at a time, and skip any that my earlier answers already settle:
+Ask me these one at a time: one thing per message, wait for my answer, then ask the next. Where a
+question has parts (2a, 2b, ...), each part is its own message. Skip anything my earlier answers
+already settle. If I answer only part of what you asked, ask again for the part I left out.
 
 1. Where are you hosting BYTE?
    a. Only on this computer, for me (simplest).
    b. On a computer or server at home that other devices on my network will use.
    c. On a server on the internet (a VPS or a rented server), with a domain name.
-2. For b or c: what is the server's address (IP or name), which user do I sign in as, and what
-   system does it run (for example Ubuntu, Debian)? Can that user use sudo?
-3. For c: which domain name will BYTE use? It needs a hostname of its own (for example
-   byte.example.com) and a second one for games (for example *.games.example.com). It must not
-   share a hostname with a site that has accounts or other apps. Who manages the DNS for it?
-4. Who will use it: just me, people I invite, or anyone? (This decides how strict the setup is.
-   Tell me plainly about the risks of an open proxy if I say "anyone".)
-5. Do I want the Games library and owner dashboard, the custom-domains feature (BYOD) or the
-   Discord bot? All are optional and off or empty by default.
+
+2. Only for b or c, the server:
+   2a. What is the server's address (IP or name)?
+   2b. Which user do I sign in as? (The name only, never the password.)
+   2c. What system does it run (for example Ubuntu, Debian)? If I do not know, tell me how to find out.
+   2d. Can that user use sudo?
+
+3. Only for c, the names:
+   3a. Which name will BYTE itself use? It needs a hostname of its own (for example
+       byte.example.com). It must not share a hostname with a site that has accounts or other
+       apps, because every site opened in BYTE shares BYTE's address in the visitor's browser.
+   3b. Who manages the DNS for that domain (Cloudflare, Namecheap, GoDaddy, ...)? If I do not know,
+       help me find out. You will ask me to add records there; do not change DNS yourself.
+   3c. Only if I want games (ask question 5 first if you need to): which address for game files?
+       Explain the two choices in plain words and recommend one for my DNS provider:
+       - A wildcard, for example *.games.example.com: every game gets its own address and its own
+         saved data. It needs a wildcard DNS record and a wildcard certificate. A wildcard
+         certificate can only be proven with a DNS record (a "DNS challenge"), not through the web
+         server, so the web server needs a way to change my DNS automatically (for Caddy, a DNS
+         plugin for my provider plus an API key that I type in myself), or I add a record by hand
+         every time the certificate renews, about every two to three months. Some providers limit
+         or do not offer that automation: check what mine allows before promising it, and tell me
+         if it is not possible.
+       - One plain name, for example other.byte.example.com (what deploy/byte.caddy and
+         deploy/byte.service use): an ordinary certificate with nothing special to set up, but all
+         games share one address and so share saved data.
+       If I am unsure, or the wildcard cannot be automated with my provider, use the one plain name.
+
+4. Who will use it?
+   a. Just me.
+   b. People I invite.
+   c. Anyone.
+   BYTE on the internet always has a login password (PROXY_PASSWORD), whatever I answer. So if I
+   say "anyone", do not treat that as "no password". First tell me plainly what an open proxy
+   brings: strangers find and abuse it (spam, scraping, attacks, getting around bans); to every
+   website all of it comes from my server's address; my host gets the complaints and may suspend
+   the server, and many hosts forbid public proxies; sites start blocking or challenging my server;
+   the traffic counts against my bandwidth; and what is done through my copy is tied to my server
+   and domain. Then ask one follow-up:
+   - Give the password out privately (recommended; I change it when it leaks), or
+   - Post the password publicly next to the link (all the risks above apply), or
+   - Change my answer to "people I invite".
+   Set up whichever I choose. Never remove the password.
+
+5. Which optional parts do I want? Ask about each on its own; all are off or empty by default.
+   5a. The Games library and owner dashboard (it ships empty: I add my own games).
+   5b. Custom domains (BYOD): other people point their own domain names at my BYTE.
+   5c. Only if 5b is yes: the Discord bot that announces new custom domains. It needs a bot token
+       that I create and type in myself.
+
+About limits, so you do not promise what does not exist: BYTE slows down repeated wrong passwords
+("Too many tries") and has upload and storage limits for games (see the Env table in README.md).
+It has no setting that limits how much one visitor may browse. If I am opening it to many people
+and want such a limit, say that it has to be added in front of BYTE (the web server, a firewall or
+my host), look at what my setup offers, and ask me before adding anything. Do not describe BYTE as
+rate-limited beyond what the README and the code say.
 
 Repeat my answers back as a short plan and wait for me to say go.
 
@@ -114,6 +163,9 @@ On the machine BYTE will run on (this computer for a; the server for b and c):
    - c: put HTTPS in front using deploy/byte.caddy as the example (or the web server I already
      have). Tell me which DNS records to create and wait until they resolve before asking for
      certificates. The Full engine only works over https.
+     Set GAMES_ORIGIN to the games address chosen in 3c. For a wildcard, set up the DNS challenge
+     first and confirm the wildcard certificate was issued before pointing games at it; if it
+     cannot be made to work, tell me and fall back to the one plain name.
 6. If I want the Games dashboard: have me run `node scripts/set-owner-password.js` myself. For b
    and c, show me how to reach the dashboard privately
    (`ssh -L 8901:127.0.0.1:8901 USER@SERVER`, then http://127.0.0.1:8901/admin/games).
